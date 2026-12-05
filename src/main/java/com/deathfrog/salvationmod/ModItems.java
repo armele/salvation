@@ -89,6 +89,10 @@ public class ModItems
         ITEMS.registerSimpleBlockItem("scarred_cobble", ModBlocks.SCARRED_COBBLE_BLOCK); 
 
     @SuppressWarnings("null")
+    @Nonnull public static final DeferredItem<BlockItem> CORRUPTED_ICE_BLOCK_ITEM =
+        ITEMS.registerSimpleBlockItem("corrupted_ice", ModBlocks.CORRUPTED_ICE);
+
+    @SuppressWarnings("null")
     @Nonnull public static final DeferredItem<PurifyingFurnaceItem> PURIFYING_FURNACE_ITEM =
         ITEMS.register("purifying_furnace", () -> new PurifyingFurnaceItem(ModBlocks.PURIFYING_FURNACE.get(), new Item.Properties()));
 

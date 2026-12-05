@@ -1,0 +1,8 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#salvation:corrupted_biomes",
+  "features": [
+    "salvation:corrupted_water_freeze"
+  ],
+  "step": "top_layer_modification"
+}

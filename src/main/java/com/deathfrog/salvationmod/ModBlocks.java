@@ -2,6 +2,7 @@ package com.deathfrog.salvationmod;
 
 import com.deathfrog.mctradepost.api.util.NullnessBridge;
 import com.deathfrog.salvationmod.core.blocks.BlightwoodSaplingBlock;
+import com.deathfrog.salvationmod.core.blocks.CorruptedIceBlock;
 import com.deathfrog.salvationmod.core.blocks.CorruptedWaterBlock;
 import com.deathfrog.salvationmod.core.blocks.ExplorationBeaconBlock;
 import com.deathfrog.salvationmod.core.blocks.ExteritioPortalBlock;
@@ -17,6 +18,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -168,6 +170,11 @@ public class ModBlocks
                     .sound(NullnessBridge.assumeNonnull(SoundType.EMPTY))
                     .mapColor(NullnessBridge.assumeNonnull(MapColor.GLOW_LICHEN))
             ));
+
+    @SuppressWarnings("null")
+    public static final DeferredBlock<CorruptedIceBlock> CORRUPTED_ICE =
+        BLOCKS.register("corrupted_ice",
+            () -> new CorruptedIceBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.ICE)));
 
     public static final DeferredBlock<PurifyingFurnace> PURIFYING_FURNACE =
         BLOCKS.register("purifying_furnace", () -> new PurifyingFurnace(BlockBehaviour.Properties.of().mapColor(NullnessBridge.assumeNonnull(MapColor.COLOR_YELLOW))));

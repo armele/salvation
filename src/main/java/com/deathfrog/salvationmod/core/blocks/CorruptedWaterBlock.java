@@ -6,13 +6,19 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import com.deathfrog.mctradepost.api.util.NullnessBridge;
+import com.deathfrog.salvationmod.ModBlocks;
+import com.deathfrog.salvationmod.ModFluids;
 import com.deathfrog.salvationmod.ModItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -56,5 +62,78 @@ public class CorruptedWaterBlock extends LiquidBlock
     public Optional<SoundEvent> getPickupSound() 
     {
         return Optional.of(SoundEvents.BUCKET_FILL);
+    }
+
+    /**
+     * Limits random block ticks to corrupted-water source blocks.
+     *
+     * @param state corrupted-water block state
+     * @return {@code true} when the state contains a source fluid
+     */
+    @Override
+    protected boolean isRandomlyTicking(final @Nonnull BlockState state)
+    {
+        return state.getFluidState().isSource();
+    }
+
+    /**
+     * Freezes source blocks of corrupted water using vanilla's biome, height, light, and edge rules.
+     *
+     * @param state current corrupted-water block state
+     * @param level server level containing the block
+     * @param pos block position
+     * @param random random source for the tick
+     */
+    @SuppressWarnings("null")
+    @Override
+    protected void randomTick(final @Nonnull BlockState state, final @Nonnull ServerLevel level, final @Nonnull BlockPos pos, final @Nonnull RandomSource random)
+    {
+        if (shouldFreeze(level, pos, true))
+        {
+            level.setBlockAndUpdate(pos, ModBlocks.CORRUPTED_ICE.get().defaultBlockState());
+        }
+    }
+
+    /**
+     * Tests whether corrupted water may freeze at a position using the same environmental checks as vanilla water.
+     *
+     * @param level level containing the water
+     * @param water water position
+     * @param mustBeAtEdge whether a fully surrounded source block must remain liquid
+     * @return {@code true} when a corrupted-water source may freeze
+     */
+    @SuppressWarnings("null")
+    public static boolean shouldFreeze(final LevelReader level, final @Nonnull BlockPos water, final boolean mustBeAtEdge)
+    {
+        if (level.getBiome(water).value().warmEnoughToRain(water))
+        {
+            return false;
+        }
+
+        if (water.getY() < level.getMinBuildHeight()
+            || water.getY() >= level.getMaxBuildHeight()
+            || level.getBrightness(LightLayer.BLOCK, water) >= 10)
+        {
+            return false;
+        }
+
+        final BlockState blockState = level.getBlockState(water);
+        final FluidState fluidState = level.getFluidState(water);
+        if (fluidState.getType() != ModFluids.CORRUPTED_WATER_SOURCE.get()
+            || !(blockState.getBlock() instanceof LiquidBlock))
+        {
+            return false;
+        }
+
+        if (!mustBeAtEdge)
+        {
+            return true;
+        }
+
+        final boolean surrounded = level.isWaterAt(water.west())
+            && level.isWaterAt(water.east())
+            && level.isWaterAt(water.north())
+            && level.isWaterAt(water.south());
+        return !surrounded;
     }
 }

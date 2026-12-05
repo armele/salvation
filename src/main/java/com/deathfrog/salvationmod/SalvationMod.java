@@ -122,6 +122,7 @@ public class SalvationMod
         // Register fluids to the mod event bus
         ModFluids.FLUID_TYPES.register(modEventBus);
         ModFluids.FLUIDS.register(modEventBus);
+        ModFeatures.FEATURES.register(modEventBus);
         ModMenus.MENUS.register(modEventBus);
         ModRecipes.RECIPE_TYPES.register(modEventBus);
         ModRecipes.RECIPE_SERIALIZERS.register(modEventBus);
@@ -363,6 +364,7 @@ public class SalvationMod
             event.accept(NullnessBridge.assumeNonnull(ModItems.BLIGHTWOOD_LEAVES_ITEM.get()));
             event.accept(NullnessBridge.assumeNonnull(ModItems.PURIFYING_LEAVES_ITEM.get()));
             event.accept(NullnessBridge.assumeNonnull(ModItems.NEUTRALIZED_BLIGHTWOOD_ITEM.get()));
+            event.accept(NullnessBridge.assumeNonnull(ModItems.CORRUPTED_ICE_BLOCK_ITEM.get()));
         }
 
         MCTradePostMod.TRADEPOST_TAB.unwrapKey().ifPresent(key -> {

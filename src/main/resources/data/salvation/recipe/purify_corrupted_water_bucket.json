@@ -1,0 +1,12 @@
+{
+  "type": "salvation:purifying",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.35,
+  "ingredient": {
+    "item": "salvation:corrupted_water_bucket"
+  },
+  "result": {
+    "id": "minecraft:water_bucket"
+  }
+}
