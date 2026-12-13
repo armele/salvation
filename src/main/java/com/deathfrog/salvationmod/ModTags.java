@@ -365,6 +365,10 @@ public final class ModTags
     {
 
         @SuppressWarnings("null")
+        public static final TagKey<LevelStem> CORRUPTION_CLOUDS =
+            TagKey.create(Registries.LEVEL_STEM, ResourceLocation.fromNamespaceAndPath(SalvationMod.MODID, "corruption_clouds"));
+
+        @SuppressWarnings("null")
         public static final TagKey<LevelStem> DIMENSIONS_STAGE_0 =
             TagKey.create(Registries.LEVEL_STEM, ResourceLocation.fromNamespaceAndPath(SalvationMod.MODID, "corruption_stage0"));
 

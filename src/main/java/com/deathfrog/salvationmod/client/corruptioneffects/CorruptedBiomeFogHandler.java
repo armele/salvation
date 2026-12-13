@@ -27,26 +27,59 @@ public final class CorruptedBiomeFogHandler
     {
     }
 
+    /**
+     * Blends corrupted-biome and enabled corruption-cloud colors into the viewport fog.
+     *
+     * @param event the fog-color computation event
+     */
     @SubscribeEvent
     public static void onComputeFogColor(final ViewportEvent.ComputeFogColor event)
     {
-        if (!isCorruptedBiome(event.getCamera())) return;
+        final float cloudDensity = CorruptionCloudRenderer.getAtmosphericDensity();
+        final boolean corruptedBiome = isCorruptedBiome(event.getCamera());
+        if (!corruptedBiome && cloudDensity <= 0.001F)
+        {
+            return;
+        }
 
-        event.setRed(Mth.lerp(COLOR_BLEND, event.getRed(), FOG_RED));
-        event.setGreen(Mth.lerp(COLOR_BLEND, event.getGreen(), FOG_GREEN));
-        event.setBlue(Mth.lerp(COLOR_BLEND, event.getBlue(), FOG_BLUE));
+        final float biomeBlend = corruptedBiome ? COLOR_BLEND : 0.0F;
+        final float cloudBlend = cloudDensity * 0.24F;
+        final float blend = Mth.clamp(biomeBlend + cloudBlend, 0.0F, 0.68F);
+        final float cloudRed = Mth.lerp(cloudDensity, FOG_RED, 0.25F);
+        final float cloudGreen = Mth.lerp(cloudDensity, FOG_GREEN, 0.20F);
+        final float cloudBlue = Mth.lerp(cloudDensity, FOG_BLUE, 0.28F);
+
+        event.setRed(Mth.lerp(blend, event.getRed(), cloudRed));
+        event.setGreen(Mth.lerp(blend, event.getGreen(), cloudGreen));
+        event.setBlue(Mth.lerp(blend, event.getBlue(), cloudBlue));
     }
 
+    /**
+     * Restricts fog distance for corrupted biomes and enabled corruption-cloud atmosphere.
+     *
+     * @param event the fog-distance render event
+     */
     @SubscribeEvent
     public static void onRenderFog(final ViewportEvent.RenderFog event)
     {
-        if (event.getType() != FogType.NONE || !isCorruptedBiome(event.getCamera())) return;
+        if (event.getType() != FogType.NONE)
+        {
+            return;
+        }
+
+        final float cloudDensity = CorruptionCloudRenderer.getAtmosphericDensity();
+        final boolean corruptedBiome = isCorruptedBiome(event.getCamera());
+        if (!corruptedBiome && cloudDensity <= 0.001F)
+        {
+            return;
+        }
 
         final float farPlane = event.getFarPlaneDistance();
         final boolean skyFog = event.getMode() == FogRenderer.FogMode.FOG_SKY;
-        final float fogEnd = skyFog
-            ? Math.min(farPlane * 0.70F, 144.0F)
-            : Math.min(farPlane * 0.48F, 96.0F);
+        final float biomeMultiplier = corruptedBiome ? (skyFog ? 0.70F : 0.48F) : 1.0F;
+        final float cloudMultiplier = Mth.lerp(cloudDensity, 1.0F, skyFog ? 0.78F : 0.84F);
+        final float maximumDistance = corruptedBiome ? (skyFog ? 144.0F : 96.0F) : farPlane;
+        final float fogEnd = Math.min(farPlane * biomeMultiplier * cloudMultiplier, maximumDistance);
 
         event.setNearPlaneDistance(skyFog ? 0.0F : Math.min(fogEnd * 0.22F, 18.0F));
         event.setFarPlaneDistance(Math.max(fogEnd, skyFog ? 48.0F : 32.0F));

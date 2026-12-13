@@ -151,20 +151,20 @@ public final class CorruptionDarknessOverlay
     private static float computeVignetteAlpha(final float norm, final float stageScalar, final float t)
     {
         // Base encroachment
-        final float base = 0.10F + 0.30F * norm;
+        final float base = 0.05F + 0.15F * norm;
 
         // Stage makes it feel “heavier” without crushing visibility early
-        final float stageBoost = 0.12F * stageScalar * norm;
+        final float stageBoost = 0.05F * stageScalar * norm;
 
         // Slow “breathing” pulse. Stronger as stage and corruption rise.
-        final float pulseAmp = 0.02F + 0.05F * stageScalar * norm; // subtle
+        final float pulseAmp = 0.01F + 0.02F * stageScalar * norm; // subtle
         final float pulse = (float) Math.sin(t * 0.85F) * pulseAmp; // ~0.85Hz-ish
 
         // Tiny secondary wobble so it doesn’t feel too periodic.
         final float wobble = (float) Math.sin(t * 0.23F + 1.7F) * (pulseAmp * 0.35F);
 
         // Keep within reasonable bounds. Vignette can be higher than a full-screen tint.
-        return Mth.clamp(base + stageBoost + pulse + wobble, 0.0F, 0.75F);
+        return Mth.clamp(base + stageBoost + pulse + wobble, 0.0F, 0.38F);
     }
 
     /**
@@ -221,12 +221,12 @@ public final class CorruptionDarknessOverlay
         final float t)
     {
         // Overall strength — noticeable but not annoying.
-        final float base = 0.02F + 0.10F * norm + 0.05F * stageScalar * norm;
-        final float alpha1 = Mth.clamp(base, 0.0F, 0.22F);
-        final float alpha2 = alpha1 * 0.75F;
+        final float base = 0.01F + 0.06F * norm + 0.025F * stageScalar * norm;
+        final float alpha1 = Mth.clamp(base, 0.0F, 0.14F);
+        final float alpha2 = alpha1 * 0.65F;
 
         // Edge band thickness increases a bit with corruption (more “encroachment”).
-        final float edgeFrac = Mth.clamp(0.18F + 0.12F * norm + 0.06F * stageScalar, 0.18F, 0.42F);
+        final float edgeFrac = Mth.clamp(0.15F + 0.08F * norm + 0.03F * stageScalar, 0.15F, 0.30F);
 
         final int u1 = wrapUV((int)(t * 12), SMOKE_TEX_SIZE, SMOKE_PAD);
         final int v1 = wrapUV((int)(t * 7),  SMOKE_TEX_SIZE, SMOKE_PAD);

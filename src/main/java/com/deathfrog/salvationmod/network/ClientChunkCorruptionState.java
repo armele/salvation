@@ -10,13 +10,28 @@ public final class ClientChunkCorruptionState
     private static final AtomicInteger smoothedCorruption = new AtomicInteger(0);
     private static volatile byte stageOrd = 0;
     private static volatile boolean biomeMutated = false;
+    private static volatile boolean corruptionCloudsDimension = false;
 
-    public static void update(final long chunkKey, final int corruption, final byte stage, final boolean mutated)
+    /**
+     * Applies the latest server-authoritative corruption state for the client's current location.
+     *
+     * @param chunkKey the packed current chunk position
+     * @param corruption the current chunk corruption value
+     * @param stage the current dimension corruption-stage ordinal
+     * @param mutated whether the current chunk has undergone corrupted-biome mutation
+     * @param cloudsDimension whether the current dimension is tagged for corruption clouds
+     */
+    public static void update(final long chunkKey,
+        final int corruption,
+        final byte stage,
+        final boolean mutated,
+        final boolean cloudsDimension)
     {
         currentChunkKey.set(chunkKey);
         targetCorruption.set(corruption);
         stageOrd = stage;
         biomeMutated = mutated;
+        corruptionCloudsDimension = cloudsDimension;
     }
 
     /** Call once per client tick to smooth transitions. */
@@ -48,5 +63,15 @@ public final class ClientChunkCorruptionState
     public static boolean isBiomeMutated()
     {
         return biomeMutated;
+    }
+
+    /**
+     * Returns whether the server tagged the current dimension for corruption-cloud rendering.
+     *
+     * @return {@code true} when corruption clouds are allowed in the current dimension
+     */
+    public static boolean isCorruptionCloudsDimension()
+    {
+        return corruptionCloudsDimension;
     }
 }
