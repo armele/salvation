@@ -72,7 +72,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -99,6 +98,7 @@ public class EntityAIWorkLabTech extends AbstractEntityAICrafting<JobLabTech, Bu
     protected static final int RETRIEVE_SMELTABLE_IF_MORE_THAN = 10;
 
     static private final int REFUEL_LEVEL = 100;
+    private static final int ENHANCED_VALUE = 8;
     static private final int ESSENCE_REQUEST_THRESHOLD = Constants.STACKSIZE * 2;
     static private final float CHANCE_FOR_CUSTOM_ACTION = 0.33f;
 
@@ -323,16 +323,18 @@ public class EntityAIWorkLabTech extends AbstractEntityAICrafting<JobLabTech, Bu
     }
 
     /**
-     * A state that is responsible for maintaining the purification beacons in the colony.
-     * This state will check to see if any of the beacons need their fuel replenished.
-     * If a beacon needs fuel, this state will attempt to restock it from the colony's inventory.
-     * If the colony does not have enough essence of corruption to restock the beacon, this state will request more from the colony.
-     * If the colony has enough essence of corruption, this state will give the job to the worker to walk to the beacon and restock it.
-     * @return The next state to transition to, or null if no transition is needed.
+     * Restocks both essence types and refuels reachable beacons. Supply requests cover
+     * only the deficit in regular essence equivalents and never spend research credits.
+     *
+     * @return the next worker state
      */
+    @SuppressWarnings("null")
     @Nullable public IAIState maintainBeacons()
     {
-        if (!(building.getColony().getWorld() instanceof ServerLevel serverLevel)) return DECIDE;
+        if (!(building.getColony().getWorld() instanceof ServerLevel serverLevel))
+        {
+            return DECIDE;
+        }
 
         boolean enabled = building.getColony().getResearchManager().getResearchEffects().getEffectStrength(SalvationColonyHandler.RESEARCH_ENABLE_BEACONS) > 0;
 
@@ -356,19 +358,19 @@ public class EntityAIWorkLabTech extends AbstractEntityAICrafting<JobLabTech, Bu
 
         ItemStorage essenceStack = new ItemStorage(ModItems.ESSENCE_OF_CORRUPTION.get());
 
-        Predicate<ItemStack> predicate = (stack) -> 
-        {
-            return Objects.equals(new ItemStorage(stack), essenceStack);
-        };
+        final Predicate<ItemStack> regular = stack -> stack.is(ModItems.ESSENCE_OF_CORRUPTION.get());
+        final Predicate<ItemStack> enhanced = stack -> stack.is(ModItems.ENHANCED_ESSENCE_OF_CORRUPTION.get());
+        final IItemHandler inventory = worker.getInventoryCitizen();
+        final int regularCount = InventoryUtils.getItemCountInItemHandler(inventory, regular);
+        final int enhancedCount = InventoryUtils.getItemCountInItemHandler(inventory, enhanced);
+        final int workerEssenceCount = regularCount + enhancedCount * ENHANCED_VALUE;
 
-        int workerEssenceCount = InventoryUtils.getItemCountInItemHandler(worker.getInventoryCitizen(), predicate);
-
-        TraceUtils.dynamicTrace(ModCommands.TRACE_LABTECH, () -> LOGGER.info("Colony {} - LabTech maintainBeacons() labtech essence count: {} at {} ", 
+        TraceUtils.dynamicTrace(ModCommands.TRACE_LABTECH, () -> LOGGER.info("Colony {} - LabTech maintainBeacons() labtech essence count: {} at {} ",
             building.getColony().getID(), workerEssenceCount, localBlockPos == null ? "null" : localBlockPos.toShortString()));
 
         if (localBlockPos != null && serverLevel.getBlockEntity(localBlockPos) instanceof PurificationBeaconCoreBlockEntity beacon && workerEssenceCount > 0)
         {
-            TraceUtils.dynamicTrace(ModCommands.TRACE_LABTECH, () -> LOGGER.info("Colony {} - LabTech maintainBeacons() going to fuel beacon at {}.", 
+            TraceUtils.dynamicTrace(ModCommands.TRACE_LABTECH, () -> LOGGER.info("Colony {} - LabTech maintainBeacons() going to fuel beacon at {}.",
               building.getColony().getID(), localBlockPos.toShortString()));
 
             if (didFailToReachBeacon(localBlockPos))
@@ -392,18 +394,12 @@ public class EntityAIWorkLabTech extends AbstractEntityAICrafting<JobLabTech, Bu
             {
                 job.resetBeaconOutOfReach();
             }
-             
+
             // Primary skill makes fueling more efficient.
             double fuelPower = Config.beaconPulsePerEssence.get() * getSkillMultiplier(getPrimarySkillLevel(), BASE_FUEL, NORMAL_FUEL_SKILL);
-            int fuelNeeded = (REFUEL_LEVEL * 2) - beacon.getBoostingFuel();
-            int unitsToAdd = (int) Math.ceil(fuelNeeded / fuelPower);
-
-            boolean didReduce = InventoryUtils.attemptReduceStackInItemHandler(worker.getInventoryCitizen(), essenceStack.getItemStack(), unitsToAdd);
-
-            TraceUtils.dynamicTrace(ModCommands.TRACE_LABTECH, () -> LOGGER.info("Colony {} - LabTech maintainBeacons() fueling beacon. fuelNeeded: {}, unitsToAdd: {}, didReduce: {}, fuelPower: {}", 
-              building.getColony().getID(), fuelNeeded, unitsToAdd, didReduce, fuelPower));
-
-            if (didReduce)
+            final int fuelNeeded = (REFUEL_LEVEL * 2) - beacon.getBoostingFuel();
+            final int unitsToAdd = consumeEssence(inventory, regular, enhanced, regularCount, fuelNeeded, fuelPower);
+            if (unitsToAdd > 0)
             {
                 StatsUtil.trackStat(building, STAT_BEACONS_FUELED, 1);
                 beacon.addBoostingFuel((int) Math.ceil(unitsToAdd * fuelPower));
@@ -427,8 +423,11 @@ public class EntityAIWorkLabTech extends AbstractEntityAICrafting<JobLabTech, Bu
             return DECIDE;
         }
 
-        int buildingEssenceCount = InventoryUtils.getItemCountInItemHandler(buildingItemHandler, predicate);
-        int totalEssenceCount = buildingEssenceCount + workerEssenceCount;
+        final int storedRegular = InventoryUtils.getItemCountInItemHandler(buildingItemHandler, regular);
+        final int storedEnhanced = InventoryUtils.getItemCountInItemHandler(buildingItemHandler, enhanced);
+        final int remainingRegular = InventoryUtils.getItemCountInItemHandler(inventory, regular);
+        final int remainingEnhanced = InventoryUtils.getItemCountInItemHandler(inventory, enhanced);
+        final int totalEssenceCount = storedRegular + remainingRegular + (storedEnhanced + remainingEnhanced) * ENHANCED_VALUE;
 
         if (totalEssenceCount < ESSENCE_REQUEST_THRESHOLD)
         {
@@ -463,18 +462,21 @@ public class EntityAIWorkLabTech extends AbstractEntityAICrafting<JobLabTech, Bu
             }
         }
 
-        if (workerEssenceCount <= 0 && buildingEssenceCount > 0)
+        if (remainingEnhanced == 0 && storedEnhanced > 0)
         {
-            boolean stocked = InventoryUtils.transferXOfFirstSlotInItemHandlerWithIntoNextFreeSlotInItemHandler(
-                buildingItemHandler,
-                predicate,
-                Math.min(Constants.STACKSIZE, buildingEssenceCount), worker.getInventoryCitizen()
-            );
+            InventoryUtils.transferXOfFirstSlotInItemHandlerWithIntoNextFreeSlotInItemHandler(
+                buildingItemHandler, enhanced, Math.min(Constants.STACKSIZE, storedEnhanced), inventory);
+        }
 
-            if (!stocked)
-            {
-                return DECIDE;
-            }
+        if (remainingRegular == 0 && storedRegular > 0)
+        {
+            InventoryUtils.transferXOfFirstSlotInItemHandlerWithIntoNextFreeSlotInItemHandler(
+                buildingItemHandler, regular, Math.min(Constants.STACKSIZE, storedRegular), inventory);
+        }
+
+        if (!InventoryUtils.hasItemInItemHandler(inventory, regular.or(enhanced)))
+        {
+            return DECIDE;
         }
 
         Set<Beacon> beacons = PurificationBeaconCoreBlockEntity.getBeacons(building.getColony());
@@ -482,16 +484,22 @@ public class EntityAIWorkLabTech extends AbstractEntityAICrafting<JobLabTech, Bu
         orderedBeacons.sort(Comparator
             .comparingInt((Beacon beaconInfo) -> getBeaconBoostingFuel(serverLevel, beaconInfo))
             .thenComparingLong(beaconInfo -> beaconInfo.getPosition() == null ? Long.MIN_VALUE : beaconInfo.getPosition().asLong()));
-        
+
         TraceUtils.dynamicTrace(ModCommands.TRACE_LABTECH, () -> LOGGER.info("Colony {} - LabTech maintainBeacons() checking beacon fuel need for {} beacons.", building.getColony().getID(), beacons.size()));
 
         for (Beacon beaconInfo : orderedBeacons)
         {
-            if (beaconInfo == null) continue;
-             
+            if (beaconInfo == null)
+            {
+                continue;
+            }
+
             BlockPos beaconLocation = beaconInfo.getPosition();
 
-            if (beaconLocation == null) continue;
+            if (beaconLocation == null)
+            {
+                continue;
+            }
 
             BlockEntity furnaceEntity = world.getBlockEntity(beaconLocation);
 
@@ -512,7 +520,7 @@ public class EntityAIWorkLabTech extends AbstractEntityAICrafting<JobLabTech, Bu
                 if (beacon.getBoostingFuel() <= REFUEL_LEVEL)
                 {
                     this.currentBeaconMaintenancePos = beaconInfo.getPosition();
-                    TraceUtils.dynamicTrace(ModCommands.TRACE_LABTECH, () -> LOGGER.info("Colony {} - LabTech maintainBeacons() identified beacon with fuel need at {}.", 
+                    TraceUtils.dynamicTrace(ModCommands.TRACE_LABTECH, () -> LOGGER.info("Colony {} - LabTech maintainBeacons() identified beacon with fuel need at {}.",
                         building.getColony().getID(), currentBeaconMaintenancePos.toShortString()));
 
                     return LabTechAIState.MAINTAIN_BEACONS;
@@ -521,6 +529,35 @@ public class EntityAIWorkLabTech extends AbstractEntityAICrafting<JobLabTech, Bu
         }
 
         return DECIDE;
+    }
+
+    private static int consumeEssence(final IItemHandler inventory, final Predicate<ItemStack> regular,
+        final Predicate<ItemStack> enhanced, final int regularCount, final int fuelNeeded, final double fuelPower)
+    {
+        if (fuelNeeded <= 0)
+        {
+            return 0;
+        }
+
+        final int needed = (int) Math.ceil(fuelNeeded / fuelPower);
+        // Use a final enhanced item only if regular essence cannot cover the remainder.
+        final int bulk = needed / ENHANCED_VALUE;
+        final int requested = bulk + (needed % ENHANCED_VALUE > regularCount ? 1 : 0);
+        final int supplied = extractEssence(inventory, enhanced, requested) * ENHANCED_VALUE;
+        return supplied + extractEssence(inventory, regular, needed - supplied);
+    }
+
+    private static int extractEssence(final IItemHandler inventory, final Predicate<ItemStack> matches, final int amount)
+    {
+        int extracted = 0;
+        for (int slot = 0; slot < inventory.getSlots() && extracted < amount; slot++)
+        {
+            if (matches.test(inventory.getStackInSlot(slot)))
+            {
+                extracted += inventory.extractItem(slot, amount - extracted, false).getCount();
+            }
+        }
+        return extracted;
     }
 
     /**

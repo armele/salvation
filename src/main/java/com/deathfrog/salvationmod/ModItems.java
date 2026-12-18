@@ -139,6 +139,10 @@ public class ModItems
         ITEMS.register("essence_of_corruption", () -> new CorruptedItem(new Item.Properties(), "tooltip.salvation.essence_of_corruption.flavor"));
 
     @SuppressWarnings("null")
+    @Nonnull public static final DeferredItem<CorruptedItem> ENHANCED_ESSENCE_OF_CORRUPTION =
+        ITEMS.register("enhanced_essence_of_corruption", () -> new CorruptedItem(new Item.Properties(), "tooltip.salvation.enhanced_essence_of_corruption.flavor"));
+
+    @SuppressWarnings("null")
     @Nonnull public static final DeferredItem<CorruptedItem> DREADSTONE =
         ITEMS.register("dreadstone", () -> new CorruptedItem(new Item.Properties()));
 

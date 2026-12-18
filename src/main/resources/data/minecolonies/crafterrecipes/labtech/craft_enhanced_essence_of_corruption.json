@@ -1,0 +1,21 @@
+{
+    "type": "recipe",
+    "count": 1,
+    "crafter": "labtech_crafting",
+    "inputs": [
+        {
+            "count": 8,
+            "id": "salvation:research_credit"
+        },
+        {
+            "count": 1,
+            "id": "salvation:essence_of_corruption"
+        }
+    ],
+    "intermediate": "minecraft:air",
+    "min-building-level": 2,
+    "result": {
+        "id": "salvation:enhanced_essence_of_corruption"
+    },
+    "show-tooltip": true
+}

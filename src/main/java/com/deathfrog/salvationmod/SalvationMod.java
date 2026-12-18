@@ -352,6 +352,7 @@ public class SalvationMod
             event.accept(NullnessBridge.assumeNonnull(ModItems.CORRUPTED_HARVEST.get()));
             event.accept(NullnessBridge.assumeNonnull(ModItems.CORRUPTED_MEAT.get()));
             event.accept(NullnessBridge.assumeNonnull(ModItems.ESSENCE_OF_CORRUPTION.get()));
+            event.accept(NullnessBridge.assumeNonnull(ModItems.ENHANCED_ESSENCE_OF_CORRUPTION.get()));
         }
 
         if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS)

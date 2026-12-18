@@ -1,0 +1,21 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "category": "misc",
+    "pattern": [
+        "CCC",
+        "CEC",
+        "CCC"
+    ],
+    "key": {
+        "C": {
+            "item": "salvation:research_credit"
+        },
+        "E": {
+            "item": "salvation:essence_of_corruption"
+        }
+    },
+    "result": {
+        "id": "salvation:enhanced_essence_of_corruption",
+        "count": 1
+    }
+}

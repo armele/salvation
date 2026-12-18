@@ -1,0 +1,9 @@
+{
+    "replace": false,
+    "deny": [
+        {
+            "type": "item",
+            "id": "salvation:enhanced_essence_of_corruption"
+        }
+    ]
+}

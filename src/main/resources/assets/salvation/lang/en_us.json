@@ -91,6 +91,8 @@
     "message.salvation.voraxium_bow.requires_ammo": "Requires Essence of Corruption",
     "item.salvation.voraxian_overlord_anchor": "Voraxian Overlord Anchor",
     "item.salvation.essence_of_corruption": "Essence of Corruption",
+    "item.salvation.enhanced_essence_of_corruption": "Enhanced Essence of Corruption",
+    "tooltip.salvation.enhanced_essence_of_corruption.flavor": "A stronger, more concentrated Essence.",
     "item.salvation.research_credit": "Research Credit",
     "tooltip.salvation.purifying_furnace": "Decreases corrupting effects of furnaces and extracts essence of corruption.",
     "item.salvation.blightwood_sapling": "Blightwood Sapling",

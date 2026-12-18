@@ -124,5 +124,7 @@ public class LabBeaconModule extends AbstractBuildingModule implements ITickingM
         int quantity = 64 * 5;
         ItemStack item = new ItemStack(NullnessBridge.assumeNonnull(ModItems.ESSENCE_OF_CORRUPTION.get()));
         consumer.accept(stack -> ItemStackUtils.compareItemStacksIgnoreStackSize(stack, item, false, true), quantity, false);
+        ItemStack enhanced = new ItemStack(NullnessBridge.assumeNonnull(ModItems.ENHANCED_ESSENCE_OF_CORRUPTION.get()));
+        consumer.accept(stack -> ItemStackUtils.compareItemStacksIgnoreStackSize(stack, enhanced, false, true), quantity, false);
     }
 }

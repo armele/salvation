@@ -37,7 +37,8 @@ public class VoraxiumBowItem extends BowItem
     private static final String REQUIRES_AMMO_KEY = "message.salvation.voraxium_bow.requires_ammo";
     
     @SuppressWarnings("null")
-    private static final @Nonnull Predicate<ItemStack> ESSENCE_ONLY = stack -> stack.is(ModItems.ESSENCE_OF_CORRUPTION.get());
+    private static final @Nonnull Predicate<ItemStack> ESSENCE_ONLY = stack ->
+        stack.is(ModItems.ESSENCE_OF_CORRUPTION.get()) || stack.is(ModItems.ENHANCED_ESSENCE_OF_CORRUPTION.get());
 
     public VoraxiumBowItem(@Nonnull final Properties properties)
     {
@@ -87,6 +88,15 @@ public class VoraxiumBowItem extends BowItem
         tooltipComponents.add(Component.translatable(TOOLTIP_KEY).withStyle(ChatFormatting.GRAY));
     }
 
+    /**
+     * Fires a charged bolt using the player's selected essence. Infinity and creative mode
+     * preserve ammunition, but enhanced damage still requires enhanced essence.
+     *
+     * @param bow the bow being released
+     * @param level the level where the shot occurs
+     * @param livingEntity the shooter, who must be a player
+     * @param timeLeft remaining use ticks when released
+     */
     @SuppressWarnings("null")
     @Override
     public void releaseUsing(@Nonnull final ItemStack bow, @Nonnull final Level level,
@@ -122,7 +132,8 @@ public class VoraxiumBowItem extends BowItem
         {
             final int powerLevel = enchantmentLevel(level, bow, Enchantments.POWER);
             final int punchLevel = enchantmentLevel(level, bow, Enchantments.PUNCH);
-            final float damage = PLAYER_BOLT_DAMAGE + (powerLevel > 0 ? powerLevel * 0.5F + 0.5F : 0.0F);
+            final float baseDamage = PLAYER_BOLT_DAMAGE + (powerLevel > 0 ? powerLevel * 0.5F + 0.5F : 0.0F);
+            final float damage = ammo.is(ModItems.ENHANCED_ESSENCE_OF_CORRUPTION.get()) ? baseDamage * 1.2F : baseDamage;
 
             final CorruptionBoltEntity bolt = new CorruptionBoltEntity(ModEntityTypes.CORRUPTION_BOLT.get(), serverLevel);
             bolt.setOwner(player);
