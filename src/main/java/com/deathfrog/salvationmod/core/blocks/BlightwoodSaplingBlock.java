@@ -5,16 +5,15 @@ import javax.annotation.Nonnull;
 import com.deathfrog.mctradepost.api.util.NullnessBridge;
 import com.deathfrog.salvationmod.ModBlocks;
 import com.deathfrog.salvationmod.core.engine.SalvationManager;
+import com.deathfrog.salvationmod.core.engine.SalvationSavedData.ProgressionSource;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkGenerator;
 
 public class BlightwoodSaplingBlock extends SaplingBlock
 {
@@ -29,46 +28,23 @@ public class BlightwoodSaplingBlock extends SaplingBlock
     }
 
     /**
-     * Advances the tree growing process at the given position.
+     * Spreads blight and charges once per confirmed sapling-grown tree, even on already blighted soil.
      *
-     * If the tree is at stage 0, it will immediately advance to the next stage.
-     * If the tree is at a higher stage, it will attempt to grow the tree using the tree grower.
-     * If the tree grows, the soil underneath the leaves will be blighted.
-     *
-     * @param level the level to modify
-     * @param pos the position of the tree to advance
-     * @param state the block state of the tree
-     * @param random the random source to use for the growth attempt
+     * @param level server level containing the tree
+     * @param origin base of the confirmed Blightwood trunk
+     * @param tall whether the tall feature grew, costing four ordinary sapling credits
      */
-    @Override
-    public void advanceTree(@Nonnull ServerLevel level, @Nonnull BlockPos pos, @Nonnull BlockState state, @Nonnull RandomSource random)
+    public static void onTreeGrown(@Nonnull final ServerLevel level, @Nonnull final BlockPos origin, final boolean tall)
     {
-        if (state.getValue(NullnessBridge.assumeNonnull(STAGE)) == 0)
-        {
-            BlockState stateCycle = state.cycle(NullnessBridge.assumeNonnull(STAGE));
-
-            if (stateCycle == null)
-            {
-                return;
-            }
-
-            level.setBlock(pos, stateCycle, 4);
-            return;
-        }
-
-        ChunkGenerator gen = level.getChunkSource().getGenerator();
-
-        if (gen == null)
+        if (SalvationManager.isCorruptionDisabled(level))
         {
             return;
         }
 
-        boolean grew = this.treeGrower.growTree(level, gen, pos, state, random);
-        
-        if (grew && !SalvationManager.isCorruptionDisabled(level))
-        {
-            blightSoilUnderLeaves(level, pos);
-        }
+        blightSoilUnderLeaves(level, origin);
+        @SuppressWarnings("null")
+        final int credit = SalvationManager.getBlockPlacementPurificationValue(Blocks.OAK_SAPLING.defaultBlockState());
+        SalvationManager.recordCorruption(level, ProgressionSource.TREE, origin, tall ? 4 * credit : credit);
     }
 
     /**

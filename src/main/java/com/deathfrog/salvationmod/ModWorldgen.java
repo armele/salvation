@@ -31,12 +31,12 @@ public class ModWorldgen
             ResourceLocation.fromNamespaceAndPath(SalvationMod.MODID, "purifying_tree")
         );
 
-    // Mostly normal, sometimes tall
+    public static final float BLIGHTWOOD_TALL_CHANCE = 0.15F;
     @SuppressWarnings("null")
     public static final TreeGrower BLIGHTWOOD =
         new TreeGrower(
             "blightwood",
-            0.15F,                      // secondaryChance (15%)
+            BLIGHTWOOD_TALL_CHANCE,
             Optional.empty(),           // megaTree (2x2)
             Optional.empty(),           // secondaryMegaTree
             Optional.of(BLIGHTWOOD_TREE),       // tree (normal)
